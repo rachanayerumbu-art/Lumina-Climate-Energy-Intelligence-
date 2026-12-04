@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { api } from '../services/api.js'
+import { api, setSelectedBusinessId } from '../services/api.js'
 import './BusinessSetup.css'
 
 const INITIAL_BUSINESS = {
@@ -8,7 +8,7 @@ const INITIAL_BUSINESS = {
   location: '',
   operating_hours_per_day: 12,
   working_days_per_month: 30,
-  monthly_budget: 8000,
+  monthly_budget: '',
 }
 
 const INITIAL_APPLIANCE = {
@@ -111,7 +111,11 @@ export default function BusinessSetup() {
     setError('')
     setMessage('')
     try {
-      const response = await api.businessEnergySummary(payload())
+      const requestPayload = payload()
+      if (!Number.isFinite(requestPayload.monthly_budget) || requestPayload.monthly_budget <= 0) {
+        throw new Error('Enter a positive monthly electricity budget before calculating energy.')
+      }
+      const response = await api.businessEnergySummary(requestPayload)
       setSummary(response.data)
     } catch (requestError) {
       setError(getErrorMessage(requestError))
@@ -125,10 +129,15 @@ export default function BusinessSetup() {
     setError('')
     setMessage('')
     try {
-      const response = await api.saveBusiness(payload())
+      const requestPayload = payload()
+      if (!Number.isFinite(requestPayload.monthly_budget) || requestPayload.monthly_budget <= 0) {
+        throw new Error('Enter a positive monthly electricity budget before saving the business.')
+      }
+      const response = await api.saveBusiness(requestPayload)
       const id = response.data.business_id
       setSavedBusinessId(String(id))
       setLookupId(String(id))
+      setSelectedBusinessId(String(id))
       setMessage(`Business saved with ID ${id}.`)
     } catch (requestError) {
       setError(getErrorMessage(requestError))
@@ -139,8 +148,8 @@ export default function BusinessSetup() {
 
   const loadBusiness = async (event) => {
     event.preventDefault()
-    if (!lookupId || Number(lookupId) < 1) {
-      setError('Enter a valid business ID.')
+    if (!/^[1-9]\d*$/.test(lookupId) || !Number.isSafeInteger(Number(lookupId))) {
+      setError('Enter a positive whole-number business ID.')
       return
     }
 
@@ -160,6 +169,7 @@ export default function BusinessSetup() {
       })
       setAppliances(saved.appliances.map(({ id, ...item }) => item))
       setSavedBusinessId(String(saved.business_id))
+      setSelectedBusinessId(String(saved.business_id))
       setSummary(null)
       setMessage(`Loaded business ${saved.business_id}.`)
     } catch (requestError) {
@@ -207,7 +217,8 @@ export default function BusinessSetup() {
           </div>
           <div className="field">
             <label htmlFor="monthly-budget">Monthly Electricity Budget</label>
-            <input id="monthly-budget" name="monthly_budget" type="number" min="0.01" step="0.01" value={business.monthly_budget} onChange={changeBusiness} />
+            <input id="monthly-budget" name="monthly_budget" type="number" min="0.01" step="0.01" required value={business.monthly_budget} onChange={changeBusiness} />
+            <small>The budget is saved without a currency code. Optimization comparisons require you to confirm a matching tariff currency.</small>
           </div>
         </div>
       </section>

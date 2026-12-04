@@ -9,7 +9,8 @@ This version evaluates explicit candidate actions. It does not
 pretend to know which changes are suitable without evidence.
 """
 
-from backend.services.optimizer import simulate_optimization
+from backend.services.optimizer import apply_tariff_config, simulate_optimization
+from backend.wattwise.schemas import TariffConfig
 
 
 def rank_recommendations(
@@ -17,6 +18,7 @@ def rank_recommendations(
     candidate_actions: list[dict],
     tariff_per_kwh: float,
     monthly_budget: float,
+    tariff_config: TariffConfig | None = None,
 ) -> dict:
     """
     Evaluate and rank proposed actions.
@@ -101,6 +103,8 @@ def rank_recommendations(
             tariff_per_kwh=tariff_per_kwh,
             investment_cost=investment,
         )
+        if tariff_config is not None:
+            result = apply_tariff_config(result, tariff_config)
 
         monthly_savings = result["monthly_cost_savings"]
         energy_saved = result["energy_saved_kwh"]
@@ -148,6 +152,8 @@ def rank_recommendations(
 
     return {
         "monthly_budget": monthly_budget,
+        "budget_kind": "upfront_action_investment",
+        "cost_currency": tariff_config.currency if tariff_config else None,
         "recommendations": recommended,
         "outside_budget_options": outside_budget,
         "recommendation_count": len(recommended),

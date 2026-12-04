@@ -1,6 +1,7 @@
 import pytest
 
 from backend.services.recommendation_engine import rank_recommendations
+from backend.wattwise.schemas import TariffConfig
 
 
 def test_recommendations_respect_budget():
@@ -180,3 +181,39 @@ def test_essential_appliance_requires_explicit_safety_approval():
 
     assert result["recommendation_count"] == 1
     assert result["recommendations"][0]["action_id"] == "A4"
+
+
+def test_recommendations_use_progressive_saved_tariff():
+    result = rank_recommendations(
+        appliances=[{
+            "name": "Lighting",
+            "quantity": 1,
+            "power_watts": 1000,
+            "hours_per_day": 5,
+            "days_per_month": 30,
+            "duty_cycle": 1,
+        }],
+        candidate_actions=[{
+            "action_id": "A1",
+            "appliance_name": "Lighting",
+            "recommended_hours_per_day": 3,
+            "investment_cost": 0,
+            "title": "Reduce lighting hours",
+            "explanation": "User-proposed schedule scenario.",
+        }],
+        tariff_per_kwh=0,
+        monthly_budget=0,
+        tariff_config=TariffConfig(
+            business_id="42",
+            currency="USD",
+            tariff_type="slab",
+            slabs=[
+                {"up_to_kwh": 100, "rate_per_kwh": 1},
+                {"up_to_kwh": None, "rate_per_kwh": 2},
+            ],
+            fixed_monthly_charge=0,
+        ),
+    )
+
+    assert result["cost_currency"] == "USD"
+    assert result["recommendations"][0]["monthly_cost_savings"] == 110

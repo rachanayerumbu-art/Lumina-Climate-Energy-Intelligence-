@@ -8,6 +8,9 @@ monthly savings, and simple investment payback.
 
 from typing import Any
 
+from backend.wattwise.calculations import calculate_tariff
+from backend.wattwise.schemas import TariffConfig
+
 
 def _validate_number(
     name: str,
@@ -198,4 +201,34 @@ def simulate_optimization(
         "investment_cost": investment,
         "payback_months": payback_months,
         "appliance_breakdown": appliance_results,
+    }
+
+
+def apply_tariff_config(results: dict, tariff: TariffConfig) -> dict:
+    """Reprice calculated energy totals with the saved tariff configuration."""
+
+    baseline = calculate_tariff(results["baseline_monthly_kwh"], tariff)
+    optimized = calculate_tariff(results["optimized_monthly_kwh"], tariff)
+    monthly_savings = round(
+        baseline.estimated_bill_amount - optimized.estimated_bill_amount,
+        2,
+    )
+    investment = results["investment_cost"]
+
+    return {
+        **results,
+        "tariff_per_kwh": None,
+        "tariff_config_applied": True,
+        "baseline_monthly_cost": baseline.estimated_bill_amount,
+        "optimized_monthly_cost": optimized.estimated_bill_amount,
+        "monthly_cost_savings": monthly_savings,
+        "payback_months": (
+            round(investment / monthly_savings, 2)
+            if monthly_savings > 0 and investment > 0
+            else None
+        ),
+        "cost_currency": tariff.currency,
+        "tariff_type": tariff.tariff_type,
+        "baseline_tariff_calculation": baseline.model_dump(),
+        "optimized_tariff_calculation": optimized.model_dump(),
     }

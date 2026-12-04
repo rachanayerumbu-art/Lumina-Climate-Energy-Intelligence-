@@ -355,6 +355,54 @@ async function loadTariff() {
   }
 }
 
+async function loadSavedBusinessEstimate() {
+  const businessId = businessInput.value.trim();
+  if (!/^\d+$/.test(businessId) || !Number.isSafeInteger(Number(businessId)) || Number(businessId) <= 0) {
+    return;
+  }
+
+  const hasApplianceValues = $$(".appliance-row", $("#appliance-list")).some((row) =>
+    $$("input", row).some((input) => input.value.trim() !== ""),
+  );
+  if (hasApplianceValues) {
+    showStatus("Clear the appliance rows first to load the saved Business Setup estimate.", true);
+    return;
+  }
+
+  const externalEnergy = $("#external-appliance-energy");
+  externalEnergy.value = "";
+  syncApplianceMode();
+
+  try {
+    const business = await api(`/business/${encodeURIComponent(businessId)}`);
+    const summary = await api("/energy/summary", {
+      method: "POST",
+      body: JSON.stringify(business),
+    });
+    const estimate = summary.total_monthly_energy_kwh;
+    if (estimate === 0) {
+      showStatus("Saved business has no usable appliance data (0 kWh/month).");
+      return;
+    }
+
+    externalEnergy.value = String(estimate);
+    syncApplianceMode();
+    showStatus(`Estimate loaded from business #${businessId}: ${estimate} kWh/month`);
+  } catch (error) {
+    externalEnergy.value = "";
+    syncApplianceMode();
+    const message = error.message === "Business not found"
+      ? `Business #${businessId} was not found. Check the Business Setup ID.`
+      : `Could not load the saved business estimate: ${error.message}`;
+    showStatus(message, true);
+  }
+}
+
+async function loadBusinessById() {
+  await loadTariff();
+  await loadSavedBusinessEstimate();
+}
+
 function clearTariffForm() {
   $("#currency").value = "INR";
   $("#bill-currency-suffix").textContent = "INR";
@@ -793,11 +841,11 @@ businessInput.addEventListener("input", () => {
 });
 tariffForm.addEventListener("submit", saveTariff);
 billForm.addEventListener("submit", analyzeBill);
-businessInput.addEventListener("change", loadTariff);
+businessInput.addEventListener("change", loadBusinessById);
 businessInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
-    loadTariff();
+    loadBusinessById();
   }
 });
 setTariffState(false);

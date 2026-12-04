@@ -1,7 +1,39 @@
+import atexit
+import importlib
+import os
+import tempfile
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
-from backend.main import app
+from backend import database
+import backend.business_database as business_database_module
+
+_TEST_DATABASE_DIRECTORY = tempfile.TemporaryDirectory(
+    prefix="wattwise-api-tests-"
+)
+_TEST_DATABASE_PATH = Path(_TEST_DATABASE_DIRECTORY.name)
+
+os.environ["WATTWISE_DATABASE_PATH"] = str(
+    _TEST_DATABASE_PATH / "bill-detective.sqlite3"
+)
+database.DB_PATH = str(_TEST_DATABASE_PATH / "meter.sqlite3")
+business_database_module.engine = create_engine(
+    f"sqlite:///{(_TEST_DATABASE_PATH / 'business-setup.sqlite3').as_posix()}",
+    connect_args={"check_same_thread": False},
+)
+business_database_module.SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=business_database_module.engine,
+)
+
+atexit.register(_TEST_DATABASE_DIRECTORY.cleanup)
+atexit.register(business_database_module.engine.dispose)
+
+app = importlib.import_module("backend.main").app
 
 client = TestClient(app)
 
@@ -15,6 +47,25 @@ def test_home_endpoint():
 
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
+def test_bill_detective_dashboard_and_routes_are_mounted():
+    dashboard = client.get("/bill-detective")
+    app_script = client.get("/static/app.js")
+    stylesheet = client.get("/static/styles.css")
+    paths = client.get("/openapi.json").json()["paths"]
+
+    assert dashboard.status_code == 200
+    assert "Bill Detective" in dashboard.text
+    assert app_script.status_code == 200
+    assert stylesheet.status_code == 200
+    assert {
+        "/health",
+        "/tariff/configure",
+        "/bill/analyze",
+        "/bill/reconcile",
+        "/bill/history",
+    }.issubset(paths)
 
 
 def test_optimization_endpoint():
@@ -90,10 +141,11 @@ def test_invalid_optimization_input():
 
 
 def test_energy_advisor_endpoint(monkeypatch):
-    def fake_advisor(question, calculation_results):
+    def fake_advisor(question, calculation_results, context=None):
         return {
-            "answer": "Your estimated monthly savings are ₹720.",
+            "answer": "Your estimated monthly savings are 720 supplied tariff units.",
             "source": "gemini",
+            "context_used": bool(context),
         }
 
     monkeypatch.setattr(
@@ -116,6 +168,7 @@ def test_energy_advisor_endpoint(monkeypatch):
         "tariff_per_kwh": 8,
         "investment_cost": 1000,
         "question": "How much can I save?",
+        "context": {"business": {"business_name": "API Test Shop"}},
     }
 
     response = client.post("/advisor/ask", json=payload)
@@ -123,17 +176,20 @@ def test_energy_advisor_endpoint(monkeypatch):
     assert response.status_code == 200
     assert response.json()["status"] == "success"
     assert response.json()["advisor"]["source"] == "gemini"
+    assert response.json()["advisor"]["context_used"] is True
 
 
 def test_recommendation_advisor_endpoint(monkeypatch):
     def fake_recommendation_advisor(
         question,
         recommendation_results,
+        context=None,
     ):
         return {
             "answer": "Reducing lighting hours is your first priority.",
             "source": "gemini",
             "recommendation_results": recommendation_results,
+            "context_used": bool(context),
         }
 
     monkeypatch.setattr(
@@ -165,6 +221,7 @@ def test_recommendation_advisor_endpoint(monkeypatch):
         "tariff_per_kwh": 8,
         "monthly_budget": 500,
         "question": "Which action should I take?",
+        "context": {"business": {"business_name": "API Test Shop"}},
     }
 
     response = client.post(
@@ -175,10 +232,51 @@ def test_recommendation_advisor_endpoint(monkeypatch):
     assert response.status_code == 200
     assert response.json()["status"] == "success"
     assert response.json()["advisor"]["source"] == "gemini"
+    assert response.json()["advisor"]["context_used"] is True
     assert (
         response.json()["advisor"]["recommendation_results"]
         ["recommendation_count"] == 1
     )
+
+
+def test_optimization_uses_configured_slab_tariff():
+    payload = {
+        "appliances": [{
+            "name": "Lighting",
+            "quantity": 1,
+            "power_watts": 1000,
+            "hours_per_day": 5,
+            "optimized_hours_per_day": 3,
+            "days_per_month": 30,
+            "duty_cycle": 1,
+        }],
+        "business_id": "42",
+        "tariff_config": {
+            "business_id": "42",
+            "currency": "USD",
+            "tariff_type": "slab",
+            "flat_rate_per_kwh": None,
+            "slabs": [
+                {"up_to_kwh": 100, "rate_per_kwh": 1},
+                {"up_to_kwh": None, "rate_per_kwh": 2},
+            ],
+            "fixed_monthly_charge": 10,
+            "additional_charges": [{"name": "Service", "amount": 5}],
+            "surcharge_percent": 10,
+            "tax_percent": 5,
+        },
+    }
+
+    response = client.post("/optimization/simulate", json=payload)
+
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert results["baseline_monthly_kwh"] == 150
+    assert results["optimized_monthly_kwh"] == 90
+    assert results["baseline_monthly_cost"] == 247.25
+    assert results["optimized_monthly_cost"] == 120.75
+    assert results["monthly_cost_savings"] == 126.5
+    assert results["cost_currency"] == "USD"
 
 
 def test_negative_tariff_is_rejected():
@@ -247,13 +345,10 @@ def test_nan_power_value_is_rejected():
 # TEAM METER ANALYSIS AND WASTE DETECTION TESTS
 # ============================================================
 
-import tempfile
-
 import pytest
 from fastapi import HTTPException
 from starlette.datastructures import UploadFile
 
-from backend import database
 from backend.main import health
 from backend.models import AnalyzeRequest
 from backend.routers import meter as meter_mod

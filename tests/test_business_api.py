@@ -81,6 +81,20 @@ def test_business_save_and_retrieve_endpoints(business_client, business_payload)
     assert retrieved.json()["appliances"][0]["name"] == "LED"
 
 
+def test_saved_business_profile_can_be_recomputed(business_client, business_payload):
+    saved = business_client.post("/business", json=business_payload)
+    assert saved.status_code == 200
+
+    business_id = saved.json()["business_id"]
+    profile = business_client.get(f"/business/{business_id}")
+    assert profile.status_code == 200
+
+    summary = business_client.post("/energy/summary", json=profile.json())
+
+    assert summary.status_code == 200
+    assert summary.json()["total_monthly_energy_kwh"] == 3.0
+
+
 def test_missing_business_returns_not_found(business_client):
     response = business_client.get("/business/999")
 

@@ -260,7 +260,7 @@
                     </div>
                   </label>
                 </div>
-                <div class="form-grid three-col">
+                <div class="form-grid two-col">
                   <label class="field">
                     <span>Units consumed</span>
                     <div class="input-with-suffix">
@@ -268,25 +268,30 @@
                       <span class="suffix">kWh</span>
                     </div>
                   </label>
-                  <label class="field">
-                    <span>Previous meter reading</span>
-                    <input id="previous-reading" type="number" min="0" step="0.001" placeholder="Optional">
-                  </label>
-                  <label class="field">
-                    <span>Current meter reading</span>
-                    <input id="current-reading" type="number" min="0" step="0.001" placeholder="Optional">
-                  </label>
                 </div>
-                <div class="form-grid two-col">
-                  <label class="field">
-                    <span>Actual fixed charges</span>
-                    <input id="actual-fixed" type="number" min="0" step="0.01" placeholder="Optional">
-                  </label>
-                  <label class="field">
-                    <span>Other actual bill charges</span>
-                    <input id="actual-other" type="number" min="0" step="0.01" placeholder="Optional">
-                  </label>
-                </div>
+                <details class="subsection">
+                  <summary>More details (optional)</summary>
+                  <div class="form-grid two-col">
+                    <label class="field">
+                      <span>Previous meter reading</span>
+                      <input id="previous-reading" type="number" min="0" step="0.001" placeholder="Optional">
+                    </label>
+                    <label class="field">
+                      <span>Current meter reading</span>
+                      <input id="current-reading" type="number" min="0" step="0.001" placeholder="Optional">
+                    </label>
+                  </div>
+                  <div class="form-grid two-col">
+                    <label class="field">
+                      <span>Actual fixed charges</span>
+                      <input id="actual-fixed" type="number" min="0" step="0.01" placeholder="Optional">
+                    </label>
+                    <label class="field">
+                      <span>Other actual bill charges</span>
+                      <input id="actual-other" type="number" min="0" step="0.01" placeholder="Optional">
+                    </label>
+                  </div>
+                </details>
 
                 <div class="subsection appliance-section">
                   <div class="subsection-heading">
@@ -301,11 +306,11 @@
                     <div class="source-options">
                       <button id="use-appliance-details" class="source-option active" type="button">
                         <span class="source-option-icon" aria-hidden="true">⌁</span>
-                        <span><strong>Enter appliances</strong><small>Add each appliance separately</small></span>
+                        <span><strong>Type appliances manually</strong><small>Add each appliance separately</small></span>
                       </button>
                       <button id="use-appliance-total" class="source-option" type="button">
                         <span class="source-option-icon" aria-hidden="true">Σ</span>
-                        <span><strong>Use existing total</strong><small>Enter a precomputed kWh total</small></span>
+                        <span><strong>Use saved business estimate</strong><small>Enter a precomputed kWh total</small></span>
                       </button>
                     </div>
                   </div>
@@ -320,10 +325,10 @@
                   </label>
                 </div>
 
-                <div class="subsection meter-evidence">
+                <details class="subsection meter-evidence">
+                  <summary>Meter-analysis evidence (optional)</summary>
                   <div class="subsection-heading">
                     <div>
-                      <h3>Meter-analysis evidence <span class="optional-tag">OPTIONAL</span></h3>
                       <p>Supporting data from a meter-analysis module. This evidence does not by itself establish an error.</p>
                     </div>
                   </div>
@@ -340,7 +345,7 @@
                       <input id="meter-finding" type="text" maxlength="300" placeholder="Optional supporting context">
                     </label>
                   </div>
-                </div>
+                </details>
 
                 <div class="form-footer">
                   <p class="form-footnote">Analysis is saved to this business's bill history.</p>

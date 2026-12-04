@@ -1,8 +1,11 @@
-from typing import Optional
+import json
+from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from backend import db_models
@@ -15,11 +18,16 @@ from backend.business_setup import get_business_energy_summary
 from backend.database import init_db, get_conn
 from backend.models import BusinessProfile
 from backend.routers import meter, waste
-from backend.services.optimizer import simulate_optimization
+from backend.services.optimizer import apply_tariff_config, simulate_optimization
 from backend.services.recommendation_engine import rank_recommendations
 from backend.ai.agent import (
     ask_energy_advisor,
     ask_recommendation_advisor,
+)
+from backend.wattwise.schemas import TariffConfig
+from backend.wattwise.main import (
+    MODULE_DIR as bill_detective_module_dir,
+    app as bill_detective_app,
 )
 
 
@@ -91,12 +99,34 @@ class Appliance(APIModel):
 
 class OptimizationRequest(APIModel):
     appliances: list[Appliance] = Field(min_length=1)
-    tariff_per_kwh: float = Field(ge=0)
+    tariff_per_kwh: Optional[float] = Field(default=None, ge=0)
+    tariff_config: Optional[TariffConfig] = None
+    business_id: Optional[str] = None
     investment_cost: float = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def validate_tariff_source(self):
+        if (self.tariff_per_kwh is None) == (self.tariff_config is None):
+            raise ValueError("Provide either tariff_per_kwh or tariff_config.")
+        if (
+            self.tariff_config is not None
+            and self.business_id is not None
+            and self.tariff_config.business_id != self.business_id
+        ):
+            raise ValueError("The configured tariff must belong to the selected business.")
+        return self
 
 
 class AdvisorRequest(OptimizationRequest):
     question: str = Field(min_length=1, max_length=2000)
+    context: Optional[dict[str, Any]] = None
+
+    @field_validator("context")
+    @classmethod
+    def limit_context_size(cls, value):
+        if value is not None and len(json.dumps(value, ensure_ascii=False)) > 12000:
+            raise ValueError("Advisor context must be no larger than 12000 characters.")
+        return value
 
 
 class CandidateAction(APIModel):
@@ -112,12 +142,37 @@ class CandidateAction(APIModel):
 class RecommendationRequest(APIModel):
     appliances: list[Appliance] = Field(min_length=1)
     candidate_actions: list[CandidateAction] = Field(min_length=1)
-    tariff_per_kwh: float = Field(ge=0)
-    monthly_budget: float = Field(ge=0)
+    tariff_per_kwh: Optional[float] = Field(default=None, ge=0)
+    tariff_config: Optional[TariffConfig] = None
+    business_id: Optional[str] = None
+    monthly_budget: float = Field(
+        ge=0,
+        description="Maximum upfront investment for proposed actions; distinct from the electricity budget.",
+    )
+
+    @model_validator(mode="after")
+    def validate_tariff_source(self):
+        if (self.tariff_per_kwh is None) == (self.tariff_config is None):
+            raise ValueError("Provide either tariff_per_kwh or tariff_config.")
+        if (
+            self.tariff_config is not None
+            and self.business_id is not None
+            and self.tariff_config.business_id != self.business_id
+        ):
+            raise ValueError("The configured tariff must belong to the selected business.")
+        return self
 
 
 class RecommendationAdvisorRequest(RecommendationRequest):
     question: str = Field(min_length=1, max_length=2000)
+    context: Optional[dict[str, Any]] = None
+
+    @field_validator("context")
+    @classmethod
+    def limit_context_size(cls, value):
+        if value is not None and len(json.dumps(value, ensure_ascii=False)) > 12000:
+            raise ValueError("Advisor context must be no larger than 12000 characters.")
+        return value
 
 
 # --------------------------------------------------
@@ -130,6 +185,13 @@ def home():
         "message": "WattWise AI Energy Intelligence API is running",
         "status": "healthy",
     }
+
+
+@app.get("/bill-detective", include_in_schema=False)
+def bill_detective_dashboard() -> FileResponse:
+    return FileResponse(
+        bill_detective_module_dir / "static" / "index.html"
+    )
 
 
 # --------------------------------------------------
@@ -263,9 +325,11 @@ def optimize(request: OptimizationRequest):
 
         results = simulate_optimization(
             appliances=appliances,
-            tariff_per_kwh=request.tariff_per_kwh,
+            tariff_per_kwh=request.tariff_per_kwh or 0,
             investment_cost=request.investment_cost,
         )
+        if request.tariff_config is not None:
+            results = apply_tariff_config(results, request.tariff_config)
 
         return {
             "status": "success",
@@ -299,8 +363,9 @@ def recommendations(request: RecommendationRequest):
         results = rank_recommendations(
             appliances=appliances,
             candidate_actions=candidate_actions,
-            tariff_per_kwh=request.tariff_per_kwh,
+            tariff_per_kwh=request.tariff_per_kwh or 0,
             monthly_budget=request.monthly_budget,
+            tariff_config=request.tariff_config,
         )
 
         return {
@@ -329,13 +394,18 @@ def advisor(request: AdvisorRequest):
 
         verified_results = simulate_optimization(
             appliances=appliances,
-            tariff_per_kwh=request.tariff_per_kwh,
+            tariff_per_kwh=request.tariff_per_kwh or 0,
             investment_cost=request.investment_cost,
         )
+        if request.tariff_config is not None:
+            verified_results = apply_tariff_config(
+                verified_results, request.tariff_config
+            )
 
         response = ask_energy_advisor(
             question=request.question,
             calculation_results=verified_results,
+            context=request.context,
         )
 
         return {
@@ -372,13 +442,15 @@ def recommendation_advisor(
         verified_results = rank_recommendations(
             appliances=appliances,
             candidate_actions=candidate_actions,
-            tariff_per_kwh=request.tariff_per_kwh,
+            tariff_per_kwh=request.tariff_per_kwh or 0,
             monthly_budget=request.monthly_budget,
+            tariff_config=request.tariff_config,
         )
 
         response = ask_recommendation_advisor(
             question=request.question,
             recommendation_results=verified_results,
+            context=request.context,
         )
 
         return {
@@ -399,3 +471,9 @@ def recommendation_advisor(
 
 init_db()
 BusinessBase.metadata.create_all(bind=business_engine)
+app.mount(
+    "/static",
+    StaticFiles(directory=bill_detective_module_dir / "static"),
+    name="bill-detective-static",
+)
+app.include_router(bill_detective_app.router)
