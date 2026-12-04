@@ -18,4 +18,7 @@ export const api = {
   report: (uploadId, format = 'json') =>
     axios.get(`${BASE}/api/waste/report`, { params: { ...(uploadId ? { upload_id: uploadId } : {}), format } }),
   health: () => axios.get(`${BASE}/api/health`),
+  businessEnergySummary: (payload) => axios.post(`${BASE}/energy/summary`, payload),
+  saveBusiness: (payload) => axios.post(`${BASE}/business`, payload),
+  getBusiness: (businessId) => axios.get(`${BASE}/business/${businessId}`),
 }
