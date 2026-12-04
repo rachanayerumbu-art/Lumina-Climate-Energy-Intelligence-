@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import WasteDetection from './pages/WasteDetection.jsx'
 import BusinessSetup from './pages/BusinessSetup.jsx'
+import './App.css'
 
 export default function App() {
   const [activePage, setActivePage] = useState('meter')

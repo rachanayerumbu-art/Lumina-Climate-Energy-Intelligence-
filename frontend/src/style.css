@@ -596,19 +596,6 @@ th {
   font-size: 13px;
 }
 
-.module-nav {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 14px 20px 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.module-nav button.active {
-  background: linear-gradient(135deg, var(--accent), #059669);
-}
-
 @media (max-width: 720px) {
   .charts-grid {
     grid-template-columns: 1fr;

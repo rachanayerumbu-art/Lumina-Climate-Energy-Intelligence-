@@ -1,7 +1,14 @@
+
+import sys
+from pathlib import Path
 from typing import Optional
+
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
@@ -12,7 +19,17 @@ from backend.business_database import (
     get_db as get_business_db,
 )
 from backend.business_setup import get_business_energy_summary
-from backend.database import init_db, get_conn
+from backend.core.config import (
+    ALLOWED_ORIGINS,
+    APP_NAME,
+    APP_VERSION,
+    DEBUG,
+)
+from backend.database import (
+    check_database_connection,
+    get_conn,
+    init_db,
+)
 from backend.models import BusinessProfile
 from backend.routers import meter, waste
 from backend.services.optimizer import simulate_optimization
@@ -39,12 +56,13 @@ class APIModel(BaseModel):
 # --------------------------------------------------
 
 app = FastAPI(
-    title="WattWise AI - Energy Intelligence API",
+    title=APP_NAME,
     description=(
         "Energy optimization, AI advisory, business setup, "
         "meter analysis, and explainable energy waste detection."
     ),
-    version="2.0.0",
+    version=APP_VERSION,
+    debug=DEBUG,
 )
 
 
@@ -54,10 +72,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -127,6 +142,8 @@ class RecommendationAdvisorRequest(RecommendationRequest):
 @app.get("/")
 def home():
     return {
+        "application": APP_NAME,
+        "version": APP_VERSION,
         "message": "WattWise AI Energy Intelligence API is running",
         "status": "healthy",
     }
@@ -247,6 +264,20 @@ async def health():
         "module": "wattwise_energy_intelligence",
         "database": "sqlite_ready",
     }
+
+
+@app.get("/health", tags=["system"], summary="Application and database health")
+def application_health():
+    database_connected = check_database_connection()
+    return JSONResponse(
+        status_code=200 if database_connected else 503,
+        content={
+            "application": APP_NAME,
+            "version": APP_VERSION,
+            "status": "healthy" if database_connected else "degraded",
+            "database": "connected" if database_connected else "disconnected",
+        },
+    )
 
 
 # --------------------------------------------------

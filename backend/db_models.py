@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 
-from .business_database import Base
+from .database.base import Base
 
 
 class Business(Base):
