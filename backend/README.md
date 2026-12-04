@@ -41,6 +41,16 @@ Open `http://127.0.0.1:8000/`. OpenAPI documentation is available at `http://127
 
 The default database is `backend/data/wattwise.sqlite3`. Set `WATTWISE_DATABASE_PATH` to use another SQLite file. The database is initialized automatically and is not committed.
 
+## Integrated backend foundation
+
+The integrated API in `main.py` preserves the optimization, advisor, business, meter, and waste routes:
+
+```powershell
+python -m uvicorn main:app --reload
+```
+
+Run this command from the `backend` directory with Python 3.11 or newer. Configuration is loaded from `.env`; by default the SQLAlchemy and meter databases share `backend/wattwise.db`. The integrated app exposes `/`, `/health`, and `/docs`, and permits the Vite origins `http://localhost:5173` and `http://localhost:5174`.
+
 ## Tariff calculation
 
 For a flat tariff, energy charge is `units × flat_rate_per_kwh`.

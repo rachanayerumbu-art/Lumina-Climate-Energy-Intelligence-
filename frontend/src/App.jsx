@@ -4,6 +4,7 @@ import BusinessSetup from './pages/BusinessSetup.jsx'
 import Overview from './pages/Overview.jsx'
 import OptimizationLab from './pages/OptimizationLab.jsx'
 import BillDetective from './pages/BillDetective.jsx'
+import './App.css'
 
 export default function App() {
   const [activePage, setActivePage] = useState('overview')

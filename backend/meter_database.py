@@ -2,9 +2,12 @@ import sqlite3
 import os
 import json
 import hashlib
+import os
 from typing import Optional, Dict, Any, List
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "wattwise.db")
+from .core.config import DATABASE_PATH
+
+DB_PATH = os.fspath(DATABASE_PATH)
 
 
 def get_conn():
@@ -191,3 +194,6 @@ def list_uploads(limit: int = 25) -> List[Dict[str, Any]]:
         r["warnings"] = json.loads(r.pop("warnings_json") or "[]")
         r["preview"] = json.loads(r.pop("preview_json") or "[]")
     return rows
+
+
+init_db()
