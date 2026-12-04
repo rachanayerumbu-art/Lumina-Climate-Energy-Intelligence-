@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+pandas
+numpy
+python-multipart
+pytest
+google-genai

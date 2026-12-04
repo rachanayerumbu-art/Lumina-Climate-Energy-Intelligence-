@@ -1,0 +1,138 @@
+
+.business-setup {
+  max-width: 1000px;
+  margin: 40px auto;
+  padding: 30px;
+  font-family: Arial, sans-serif;
+  color: #263238;
+}
+
+.business-setup h1 {
+  text-align: center;
+  font-size: 36px;
+  margin-bottom: 10px;
+}
+
+.business-setup h2 {
+  margin-top: 28px;
+  margin-bottom: 16px;
+  color: #245b4a;
+}
+
+.business-setup p {
+  color: #64748b;
+}
+
+.business-setup input,
+.business-setup select {
+  padding: 11px;
+  margin: 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.business-setup button {
+  padding: 10px 18px;
+  margin: 8px;
+  border: none;
+  border-radius: 6px;
+  background: #247a5a;
+  color: white;
+  cursor: pointer;
+}
+
+.business-setup button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.business-setup button:hover:not(:disabled) {
+  background: #185b42;
+}
+
+.business-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+  text-align: left;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-weight: 600;
+  color: #475569;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+@media (max-width: 650px) {
+  .business-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.appliance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  text-align: left;
+  margin-bottom: 15px;
+}
+
+@media (max-width: 650px) {
+  .appliance-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.energy-summary {
+  margin-top: 35px;
+  text-align: center;
+}
+
+.total-energy-card {
+  background: #e8f5ee;
+  padding: 22px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+
+.total-energy-card h1 {
+  color: #247a5a;
+  font-size: 32px;
+}
+
+.energy-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.energy-card {
+  background: #ffffff;
+  border: 1px solid #dce8e1;
+  border-radius: 10px;
+  padding: 18px;
+  text-align: center;
+}
+
+.energy-card h2 {
+  color: #247a5a;
+}
+
+@media (max-width: 650px) {
+  .energy-breakdown {
+    grid-template-columns: 1fr;
+  }
+}
