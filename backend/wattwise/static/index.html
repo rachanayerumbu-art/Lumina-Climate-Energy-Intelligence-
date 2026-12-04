@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8f5ef">
+    <meta name="description" content="Transparent electricity tariff setup and bill reconciliation for small businesses.">
+    <title>WattWise AI | Bill Detective</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="/" aria-label="WattWise AI home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img" aria-label="Lightning bolt">
+              <path d="M13.8 2 5.5 13.1h5.8l-1.1 8.9 8.3-11.6h-5.9L13.8 2Z" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>WattWise <span class="brand-light">AI</span></span>
+        </a>
+        <nav class="sidebar-nav" aria-label="Primary navigation">
+          <button class="nav-item" type="button" data-coming-soon="Overview">
+            <span class="nav-icon" aria-hidden="true">⌂</span><span>Overview</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="Business Profile">
+            <span class="nav-icon" aria-hidden="true">♙</span><span>Business Profile</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="Energy Analysis">
+            <span class="nav-icon" aria-hidden="true">▥</span><span>Energy Analysis</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="Waste Detection">
+            <span class="nav-icon" aria-hidden="true">◉</span><span>Waste Detection</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="Optimization Lab">
+            <span class="nav-icon" aria-hidden="true">⚙</span><span>Optimization Lab</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="AI Energy Advisor">
+            <span class="nav-icon" aria-hidden="true">✦</span><span>AI Energy Advisor</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="Investment Planner">
+            <span class="nav-icon" aria-hidden="true">₹</span><span>Investment Planner</span>
+          </button>
+          <button class="nav-item active" type="button" data-module="bill-detective">
+            <span class="nav-icon" aria-hidden="true">↗</span><span>Bill Detective</span>
+          </button>
+          <button class="nav-item" type="button" data-coming-soon="Reports">
+            <span class="nav-icon" aria-hidden="true">▤</span><span>Reports</span>
+          </button>
+        </nav>
+        <div class="sidebar-footer">
+          <button class="nav-item" type="button" data-coming-soon="Settings">
+            <span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span>
+          </button>
+          <div class="profile-card">
+            <span class="profile-avatar" aria-hidden="true">WS</span>
+            <span class="profile-copy"><strong>My Business</strong><small>WattWise workspace</small></span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="app-content">
+        <header class="topbar">
+          <button class="menu-button" id="menu-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+          <div class="business-context">
+            <span class="context-kicker">CURRENT BUSINESS</span>
+            <strong id="current-business-name">Enter a Business ID</strong>
+          </div>
+          <label class="business-switcher">
+            <span>Business ID</span>
+            <input id="business-id" type="text" maxlength="100" placeholder="e.g. test-shop-1" autocomplete="organization">
+          </label>
+          <button class="notification-button" type="button" aria-label="Notifications" title="No unread notifications">♢<span aria-hidden="true"></span></button>
+        </header>
+
+        <main class="main-content">
+        <section class="page-intro">
+          <div class="hero-copy">
+            <p class="eyebrow accent">TARIFFS &amp; BILL RECONCILIATION</p>
+            <h1>Know what your energy bill is saying.</h1>
+            <p class="intro-copy">Compare your bill with your configured tariff and measured or appliance-estimated energy. Every number comes with its assumptions.</p>
+            <div class="hero-chips" aria-label="Analysis features">
+              <span><b>01</b> Set tariff</span>
+              <span><b>02</b> Add bill</span>
+              <span><b>03</b> Compare</span>
+            </div>
+            <button id="fill-example" class="example-button" type="button">
+              <span aria-hidden="true">✦</span>
+              Try with example values
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div class="hero-visual" aria-label="Energy intelligence illustration">
+            <div class="hero-sun" aria-hidden="true"></div>
+            <svg viewBox="0 0 330 210" role="img" aria-label="Shop powered by clean energy">
+              <defs>
+                <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#2dd4bf"/>
+                  <stop offset="1" stop-color="#0f766e"/>
+                </linearGradient>
+                <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+                  <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#17324d" flood-opacity=".12"/>
+                </filter>
+              </defs>
+              <ellipse cx="168" cy="188" rx="132" ry="12" fill="#dce7eb"/>
+              <g filter="url(#shadow)">
+                <path d="M82 82h168l29 28H53l29-28Z" fill="#18354f"/>
+                <path d="M63 110h205v69H63z" fill="#fffdf7"/>
+                <path d="M63 110h205v17H63z" fill="#f4ad43"/>
+                <path d="M63 127h205v8H63z" fill="#ffe0a6"/>
+                <rect x="82" y="138" width="73" height="41" rx="4" fill="#3a5f7b"/>
+                <rect x="91" y="147" width="55" height="32" rx="2" fill="#bce7e3"/>
+                <rect x="176" y="138" width="67" height="41" rx="4" fill="#e9f2f1"/>
+                <path d="M181 143h57v31h-57z" fill="#d9ece8"/>
+                <rect x="187" y="149" width="45" height="19" rx="3" fill="#fff"/>
+                <path d="M196 158h27" stroke="#52b7a6" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="229" cy="166" r="3" fill="#f4ad43"/>
+              </g>
+              <g>
+                <rect x="105" y="62" rx="5" width="56" height="30" transform="rotate(-14 105 62)" fill="url(#roof)"/>
+                <path d="m111 73 42-10M119 86l39-10M123 64l-8 27M139 60l-9 29" stroke="#baf5e9" stroke-width="2"/>
+              </g>
+              <g fill="#18354f">
+                <circle cx="253" cy="76" r="23"/>
+                <path d="m253 49 4 15 14-7-8 14 14 6-16 2 4 15-12-10-11 10 4-15-15-2 14-7-8-14 14 7Z" fill="#18354f"/>
+                <circle cx="253" cy="76" r="7" fill="#f7c45c"/>
+              </g>
+              <path d="M253 98v31" stroke="#18354f" stroke-width="5" stroke-linecap="round"/>
+              <path d="M264 129h-22" stroke="#18354f" stroke-width="5" stroke-linecap="round"/>
+              <path d="M253 129v20" stroke="#18354f" stroke-width="3"/>
+              <circle cx="253" cy="153" r="5" fill="#2dd4bf"/>
+            </svg>
+            <div class="hero-stat hero-stat-top">
+              <span class="stat-dot mint"></span>
+              <div><strong>Smart billing</strong><small>Clear tariff insights</small></div>
+            </div>
+            <div class="hero-stat hero-stat-bottom">
+              <span class="stat-dot amber"></span>
+              <div><strong>Bill check</strong><small>Actual vs estimated</small></div>
+            </div>
+          </div>
+        </section>
+
+        <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
+
+        <section class="workspace-grid">
+          <div class="primary-column">
+            <section class="panel" aria-labelledby="tariff-heading">
+              <div class="panel-heading">
+                <div class="section-icon tariff-icon" aria-hidden="true">₹</div>
+                <div>
+                  <p class="eyebrow">STEP 01</p>
+                  <h2 id="tariff-heading">Your electricity tariff</h2>
+                </div>
+                <span id="tariff-state" class="state-chip">Not configured</span>
+              </div>
+              <p class="panel-copy">Set the rates and charges for this business. The saved tariff is used for every bill analysis under its Business ID.</p>
+
+              <form id="tariff-form">
+                <div class="form-grid two-col">
+                  <label class="field">
+                    <span>Tariff structure</span>
+                    <select id="tariff-type" name="tariff_type">
+                      <option value="flat">Flat rate</option>
+                      <option value="slab">Progressive slabs</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Currency code</span>
+                    <input id="currency" name="currency" value="INR" minlength="3" maxlength="3" required>
+                    <small>INR by default. Use a 3-letter currency code.</small>
+                  </label>
+                </div>
+
+                <div id="flat-rate-field" class="form-grid one-col">
+                  <label class="field">
+                    <span>Rate per kWh</span>
+                    <div class="input-with-suffix">
+                      <input id="flat-rate" type="number" min="0" step="0.001" placeholder="Enter your rate" required>
+                      <span class="suffix">/ kWh</span>
+                    </div>
+                  </label>
+                </div>
+
+                <div id="slab-fields" class="subsection" hidden>
+                  <div class="subsection-heading">
+                    <div>
+                      <h3>Consumption slabs</h3>
+                      <p>Rates apply progressively to units in each range. Leave the final limit empty for remaining units.</p>
+                    </div>
+                    <button id="add-slab" class="button button-small button-quiet" type="button">+ Add slab</button>
+                  </div>
+                  <div id="slab-list" class="dynamic-list"></div>
+                </div>
+
+                <div class="form-grid three-col charge-grid">
+                  <label class="field">
+                    <span>Fixed monthly charge</span>
+                    <div class="input-with-suffix">
+                      <input id="fixed-charge" type="number" min="0" step="0.01" value="0">
+                      <span class="suffix">/ month</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span>Surcharge</span>
+                    <div class="input-with-suffix">
+                      <input id="surcharge" type="number" min="0" max="100" step="0.01" value="0">
+                      <span class="suffix">%</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span>Tax</span>
+                    <div class="input-with-suffix">
+                      <input id="tax" type="number" min="0" max="100" step="0.01" value="0">
+                      <span class="suffix">%</span>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="subsection">
+                  <div class="subsection-heading">
+                    <div>
+                      <h3>Additional monthly charges</h3>
+                      <p>Optional charges that should be included in the estimate.</p>
+                    </div>
+                    <button id="add-charge" class="button button-small button-quiet" type="button">+ Add charge</button>
+                  </div>
+                  <div id="charge-list" class="dynamic-list"></div>
+                </div>
+
+                <div class="form-footer">
+                  <p class="form-footnote">Rates and charges are saved per Business ID. No default utility rate is assumed.</p>
+                  <button class="button button-primary" type="submit">Save tariff <span aria-hidden="true">→</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel" aria-labelledby="bill-heading">
+              <div class="panel-heading">
+                <div class="section-icon bill-icon" aria-hidden="true">↗</div>
+                <div>
+                  <p class="eyebrow">STEP 02</p>
+                  <h2 id="bill-heading">Electricity bill details</h2>
+                </div>
+              </div>
+              <p class="panel-copy">Enter figures from the same billing period. Billed units take priority; meter readings or meter-analysis data can fill in when units are not available.</p>
+
+              <form id="bill-form">
+                <div class="form-grid two-col">
+                  <label class="field">
+                    <span>Billing period</span>
+                    <input id="billing-period" type="text" maxlength="100" placeholder="e.g. Nov 2026" required>
+                  </label>
+                  <label class="field">
+                    <span>Actual bill amount</span>
+                    <div class="input-with-suffix">
+                      <input id="actual-bill" type="number" min="0" step="0.01" placeholder="0.00" required>
+                      <span id="bill-currency-suffix" class="suffix">INR</span>
+                    </div>
+                  </label>
+                </div>
+                <div class="form-grid three-col">
+                  <label class="field">
+                    <span>Units consumed</span>
+                    <div class="input-with-suffix">
+                      <input id="units-consumed" type="number" min="0" step="0.001" placeholder="If shown on bill">
+                      <span class="suffix">kWh</span>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span>Previous meter reading</span>
+                    <input id="previous-reading" type="number" min="0" step="0.001" placeholder="Optional">
+                  </label>
+                  <label class="field">
+                    <span>Current meter reading</span>
+                    <input id="current-reading" type="number" min="0" step="0.001" placeholder="Optional">
+                  </label>
+                </div>
+                <div class="form-grid two-col">
+                  <label class="field">
+                    <span>Actual fixed charges</span>
+                    <input id="actual-fixed" type="number" min="0" step="0.01" placeholder="Optional">
+                  </label>
+                  <label class="field">
+                    <span>Other actual bill charges</span>
+                    <input id="actual-other" type="number" min="0" step="0.01" placeholder="Optional">
+                  </label>
+                </div>
+
+                <div class="subsection appliance-section">
+                  <div class="subsection-heading">
+                    <div>
+                      <h3>Appliance energy cross-check</h3>
+                      <p>Enter appliance details, or pass a total already calculated by the energy engine—not both.</p>
+                    </div>
+                    <button id="add-appliance" class="button button-small button-quiet" type="button">+ Add appliance</button>
+                  </div>
+                  <div class="source-guide" aria-label="Choose one appliance input method">
+                    <span class="source-guide-title">Choose one option</span>
+                    <div class="source-options">
+                      <button id="use-appliance-details" class="source-option active" type="button">
+                        <span class="source-option-icon" aria-hidden="true">⌁</span>
+                        <span><strong>Enter appliances</strong><small>Add each appliance separately</small></span>
+                      </button>
+                      <button id="use-appliance-total" class="source-option" type="button">
+                        <span class="source-option-icon" aria-hidden="true">Σ</span>
+                        <span><strong>Use existing total</strong><small>Enter a precomputed kWh total</small></span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="appliance-list" class="appliance-list"></div>
+                  <label class="field external-energy">
+                    <span>Precomputed appliance total</span>
+                    <div class="input-with-suffix">
+                      <input id="external-appliance-energy" type="number" min="0" step="0.001" placeholder="Optional existing-engine output">
+                      <span class="suffix">kWh / month</span>
+                    </div>
+                    <small>When provided, appliance details below are not sent or recalculated.</small>
+                  </label>
+                </div>
+
+                <div class="subsection meter-evidence">
+                  <div class="subsection-heading">
+                    <div>
+                      <h3>Meter-analysis evidence <span class="optional-tag">OPTIONAL</span></h3>
+                      <p>Supporting data from a meter-analysis module. This evidence does not by itself establish an error.</p>
+                    </div>
+                  </div>
+                  <div class="form-grid two-col">
+                    <label class="field">
+                      <span>Measured units from meter analysis</span>
+                      <div class="input-with-suffix">
+                        <input id="meter-analysis-units" type="number" min="0" step="0.001" placeholder="Optional">
+                        <span class="suffix">kWh</span>
+                      </div>
+                    </label>
+                    <label class="field">
+                      <span>Finding or note</span>
+                      <input id="meter-finding" type="text" maxlength="300" placeholder="Optional supporting context">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-footer">
+                  <p class="form-footnote">Analysis is saved to this business's bill history.</p>
+                  <button class="button button-primary" type="submit">Analyze this bill <span aria-hidden="true">→</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section id="results-panel" class="panel results-panel" aria-labelledby="results-heading" hidden>
+              <div class="panel-heading results-heading">
+                <div class="section-icon results-icon" aria-hidden="true">✓</div>
+                <div>
+                  <p class="eyebrow">BILL DETECTIVE REPORT</p>
+                  <h2 id="results-heading">Your bill analysis</h2>
+                </div>
+                <span id="analysis-period" class="period-chip"></span>
+              </div>
+              <div class="metric-grid">
+                <article class="metric-card">
+                  <span class="metric-label">Actual bill</span>
+                  <strong id="metric-actual-bill">—</strong>
+                  <span class="metric-caption">Amount reported on your bill</span>
+                </article>
+                <article class="metric-card">
+                  <span class="metric-label">Estimated bill</span>
+                  <strong id="metric-estimated-bill">—</strong>
+                  <span class="metric-caption" id="metric-estimated-source">Based on configured tariff</span>
+                </article>
+                <article class="metric-card difference-card">
+                  <span class="metric-label">Difference</span>
+                  <strong id="metric-difference">—</strong>
+                  <span class="metric-caption" id="metric-percentage">Actual − estimated</span>
+                </article>
+                <article class="metric-card">
+                  <span class="metric-label">Billed consumption</span>
+                  <strong id="metric-actual-units">—</strong>
+                  <span class="metric-caption" id="metric-consumption-source">Measured or entered units</span>
+                </article>
+              </div>
+
+              <div class="chart-grid">
+                <article class="chart-card">
+                  <div class="chart-title">
+                    <div>
+                      <h3>Bill comparison</h3>
+                      <p>Actual amount versus tariff estimate</p>
+                    </div>
+                    <span class="chart-unit" id="bill-chart-unit"></span>
+                  </div>
+                  <div id="bill-chart" class="bar-chart" aria-label="Actual versus estimated bill"></div>
+                </article>
+                <article class="chart-card">
+                  <div class="chart-title">
+                    <div>
+                      <h3>Consumption check</h3>
+                      <p>Billed units versus appliance estimate</p>
+                    </div>
+                    <span class="chart-unit">kWh</span>
+                  </div>
+                  <div id="consumption-chart" class="bar-chart" aria-label="Billed versus appliance-estimated consumption"></div>
+                </article>
+              </div>
+
+              <article id="actual-bill-charges" class="detail-card" hidden>
+                <div class="detail-heading">
+                  <div>
+                    <h3>Actual bill charges you entered</h3>
+                    <p>These are reported actual charges; the estimate uses the separately configured tariff.</p>
+                  </div>
+                </div>
+                <div id="actual-charge-breakdown" class="charge-breakdown"></div>
+              </article>
+
+              <article id="slab-breakdown-card" class="detail-card" hidden>
+                <div class="detail-heading">
+                  <div>
+                    <h3>How the tariff estimate was calculated</h3>
+                    <p id="calculation-method"></p>
+                  </div>
+                  <strong id="estimate-total"></strong>
+                </div>
+                <div id="slab-breakdown" class="slab-breakdown"></div>
+                <div id="charge-breakdown" class="charge-breakdown"></div>
+                <ul id="tariff-assumptions" class="assumption-list"></ul>
+              </article>
+
+              <article id="appliance-reconciliation" class="detail-card" hidden>
+                <div class="detail-heading">
+                  <div>
+                    <h3>Appliance reconciliation</h3>
+                    <p id="appliance-explanation"></p>
+                  </div>
+                  <span id="appliance-difference" class="state-chip"></span>
+                </div>
+                <div id="appliance-breakdown" class="appliance-breakdown"></div>
+              </article>
+
+              <article class="explanation-card">
+                <div class="explanation-icon" aria-hidden="true">i</div>
+                <div>
+                  <h3>What this difference means</h3>
+                  <p id="discrepancy-explanation"></p>
+                  <p class="neutral-note">A difference is not automatically an error. Taxes, surcharges, billing adjustments, meter timing, rounding, and charges not included in the tariff can all affect the final bill.</p>
+                </div>
+              </article>
+              <div id="analysis-notes" class="analysis-notes" hidden>
+                <div>
+                  <h3>Information gaps &amp; notes</h3>
+                  <ul id="missing-information"></ul>
+                </div>
+                <ul id="analysis-warnings" class="warning-list"></ul>
+              </div>
+              <p id="analysis-id" class="analysis-id"></p>
+            </section>
+          </div>
+
+          <aside class="side-column">
+            <section class="panel history-panel" aria-labelledby="history-heading">
+              <div class="panel-heading compact-heading">
+                <div>
+                  <p class="eyebrow">YOUR RECORDS</p>
+                  <h2 id="history-heading">Bill history</h2>
+                </div>
+                <span id="history-count" class="history-count">0</span>
+              </div>
+              <p class="panel-copy">Recent analyses saved for this Business ID.</p>
+              <div id="history-list" class="history-list">
+                <p class="empty-state">Enter a Business ID to see saved analyses.</p>
+              </div>
+            </section>
+
+            <section class="side-note">
+              <div class="side-note-icon" aria-hidden="true">↗</div>
+              <h3>Built for clarity</h3>
+              <p>Measured units and appliance estimates are shown separately. The tariff assumptions used for each estimate are included in the report.</p>
+              <div class="side-note-divider"></div>
+              <p class="side-note-small">Need to connect another WattWise module? See the integration contract in the module README.</p>
+            </section>
+          </aside>
+        </section>
+        <footer class="page-footer">
+          <span>WattWise AI · Bill Detective</span>
+          <span>Transparent estimates. You stay in control.</span>
+        </footer>
+      </main>
+      </div>
+    </div>
+  </body>
+</html>

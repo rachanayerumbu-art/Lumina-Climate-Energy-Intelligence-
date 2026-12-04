@@ -2,26 +2,70 @@
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
+
+from backend.database import init_db, get_conn
+from backend.routers import meter, waste
 
 from backend.services.optimizer import simulate_optimization
 from backend.services.recommendation_engine import rank_recommendations
+
 from backend.ai.agent import (
     ask_energy_advisor,
     ask_recommendation_advisor,
 )
+
+
+# --------------------------------------------------
+# Common request validation
+# --------------------------------------------------
 
 class APIModel(BaseModel):
     model_config = ConfigDict(
         str_strip_whitespace=True,
         allow_inf_nan=False,
     )
+
+
+# --------------------------------------------------
+# FastAPI application
+# --------------------------------------------------
+
 app = FastAPI(
-    title="WattWise AI - Optimization & Advisor API",
-    description="Energy optimization and AI advisory services",
-    version="1.0.0",
+    title="WattWise AI - Energy Intelligence API",
+    description=(
+        "Energy optimization, AI advisory, meter analysis, "
+        "and explainable energy waste detection."
+    ),
+    version="2.0.0",
 )
 
+
+# --------------------------------------------------
+# CORS configuration
+# --------------------------------------------------
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# --------------------------------------------------
+# Existing team routers
+# --------------------------------------------------
+
+app.include_router(meter.router)
+app.include_router(waste.router)
+
+
+# --------------------------------------------------
+# Optimization request models
+# --------------------------------------------------
 
 class Appliance(APIModel):
     name: str
@@ -44,6 +88,8 @@ class OptimizationRequest(APIModel):
 
 class AdvisorRequest(OptimizationRequest):
     question: str = Field(min_length=1, max_length=2000)
+
+
 class CandidateAction(APIModel):
     action_id: str
     appliance_name: str
@@ -59,15 +105,44 @@ class RecommendationRequest(APIModel):
     candidate_actions: list[CandidateAction] = Field(min_length=1)
     tariff_per_kwh: float = Field(ge=0)
     monthly_budget: float = Field(ge=0)
+
+
 class RecommendationAdvisorRequest(RecommendationRequest):
     question: str = Field(min_length=1, max_length=2000)
+
+
+# --------------------------------------------------
+# Home endpoint
+# --------------------------------------------------
+
 @app.get("/")
 def home():
     return {
-        "message": "WattWise Optimization API is running",
+        "message": "WattWise AI Energy Intelligence API is running",
         "status": "healthy",
     }
 
+
+# --------------------------------------------------
+# Existing team health endpoint
+# --------------------------------------------------
+
+@app.get("/api/health", tags=["system"], summary="Health check endpoint")
+async def health():
+    conn = get_conn()
+    conn.execute("SELECT 1")
+    conn.close()
+
+    return {
+        "status": "ok",
+        "module": "wattwise_energy_intelligence",
+        "database": "sqlite_ready",
+    }
+
+
+# --------------------------------------------------
+# Optimization simulation
+# --------------------------------------------------
 
 @app.post("/optimization/simulate")
 def optimize(request: OptimizationRequest):
@@ -93,6 +168,11 @@ def optimize(request: OptimizationRequest):
             status_code=400,
             detail=str(error),
         )
+
+
+# --------------------------------------------------
+# Budget-based recommendations
+# --------------------------------------------------
 
 @app.post("/optimization/recommendations")
 def recommendations(request: RecommendationRequest):
@@ -124,6 +204,12 @@ def recommendations(request: RecommendationRequest):
             status_code=400,
             detail=str(error),
         )
+
+
+# --------------------------------------------------
+# AI Energy Advisor
+# --------------------------------------------------
+
 @app.post("/advisor/ask")
 def advisor(request: AdvisorRequest):
     try:
@@ -132,8 +218,6 @@ def advisor(request: AdvisorRequest):
             for appliance in request.appliances
         ]
 
-        # Calculate results on the backend.
-        # Never trust savings figures supplied by the frontend.
         verified_results = simulate_optimization(
             appliances=appliances,
             tariff_per_kwh=request.tariff_per_kwh,
@@ -155,6 +239,12 @@ def advisor(request: AdvisorRequest):
             status_code=400,
             detail=str(error),
         )
+
+
+# --------------------------------------------------
+# AI Recommendation Advisor
+# --------------------------------------------------
+
 @app.post("/advisor/recommendations")
 def recommendation_advisor(
     request: RecommendationAdvisorRequest,
@@ -170,7 +260,6 @@ def recommendation_advisor(
             for action in request.candidate_actions
         ]
 
-        # Calculate and rank recommendations using Python.
         verified_results = rank_recommendations(
             appliances=appliances,
             candidate_actions=candidate_actions,
@@ -178,7 +267,6 @@ def recommendation_advisor(
             monthly_budget=request.monthly_budget,
         )
 
-        # Gemini explains the verified results.
         response = ask_recommendation_advisor(
             question=request.question,
             recommendation_results=verified_results,
@@ -194,3 +282,10 @@ def recommendation_advisor(
             status_code=400,
             detail=str(error),
         )
+
+
+# --------------------------------------------------
+# Initialize existing SQLite database
+# --------------------------------------------------
+
+init_db()
