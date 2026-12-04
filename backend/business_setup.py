@@ -1,9 +1,15 @@
-
-from models import Appliance, BusinessProfile
-from energy_calculator import (
-    calculate_appliance_energy,
-    calculate_total_energy
-)
+if __package__:
+    from .models import Appliance, BusinessProfile
+    from .energy_calculator import (
+        calculate_appliance_energy,
+        calculate_total_energy
+    )
+else:
+    from models import Appliance, BusinessProfile
+    from energy_calculator import (
+        calculate_appliance_energy,
+        calculate_total_energy
+    )
 
 
 def create_business(data: dict) -> BusinessProfile:

@@ -1,5 +1,8 @@
 
-from models import Appliance
+if __package__:
+    from .models import Appliance
+else:
+    from models import Appliance
 
 
 def calculate_appliance_energy(appliance: Appliance) -> float:

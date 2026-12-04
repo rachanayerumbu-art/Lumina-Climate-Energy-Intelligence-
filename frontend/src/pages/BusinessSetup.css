@@ -1,0 +1,110 @@
+.business-setup-page .business-essential {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.business-setup-page .business-essential input {
+  width: auto;
+}
+
+.business-appliance-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.business-appliance-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(180px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-inner);
+  font-size: 13px;
+}
+
+.business-appliance-row > span:nth-child(2) {
+  color: var(--muted);
+}
+
+.business-appliance-row button + button {
+  margin-left: 8px;
+}
+
+.business-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.business-load-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.business-load-form .field {
+  flex: 1 1 220px;
+}
+
+.business-summary {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-inner);
+  text-align: center;
+}
+
+.business-total {
+  margin: 8px 0 2px;
+  color: var(--accent) !important;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.business-energy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.business-energy-card {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 13px;
+}
+
+.business-energy-card span {
+  color: var(--muted);
+}
+
+.business-energy-card b {
+  color: var(--blue);
+  font-size: 18px;
+}
+
+.business-empty {
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .business-appliance-row {
+    grid-template-columns: 1fr;
+  }
+}
